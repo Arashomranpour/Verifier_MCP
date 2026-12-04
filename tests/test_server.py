@@ -6,7 +6,7 @@ import pytest
 
 from verifier_mcp.server import mcp
 
-EXPECTED = {"verify_math", "run_code", "validate_schema", "check_units", "test_regex"}
+EXPECTED = {"verify_math", "run_code", "validate_schema", "check_units", "test_regex", "verify_sql"}
 
 
 @pytest.mark.asyncio

@@ -10,9 +10,9 @@
 
 > An **MCP server** that gives any LLM the power to **check its own work**.
 > Instead of trusting a model's arithmetic, regex, JSON or "the code prints X", the model
-> can *call a tool and verify it*. Five verification tools over the
+> can *call a tool and verify it*. Six verification tools over the
 > [Model Context Protocol](https://modelcontextprotocol.io): symbolic math, sandboxed code
-> execution, JSON-Schema validation, dimensional analysis, and regex testing.
+> execution, SQL checking, JSON-Schema validation, dimensional analysis, and regex testing.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Arashomranpour/Verifier_MCP/main/docs/images/playground.png" alt="VerifierMCP playground catching errors live" width="880">
@@ -35,7 +35,7 @@ AgentCore Gateway**).
 ## Why it matters
 
 LLMs are confidently wrong about exactly the things that are *mechanically checkable*:
-`(x+1)² = x²+1`, a regex that doesn't quite match, JSON that violates its schema, a unit
+`(x+1)² = x²+1`, a regex that doesn't quite match, a SQL query with the wrong `JOIN`, JSON that violates its schema, a unit
 slip, "this function returns 5050". VerifierMCP turns each of those into a tool call, so an
 agent can **replace an assertion with a verified fact**.
 
@@ -48,6 +48,7 @@ agent can **replace an assertion with a verified fact**.
 | `validate_schema` | Does this JSON conform to its JSON Schema? | jsonschema (Draft 2020-12) |
 | `check_units` | Is this quantity/equation dimensionally correct? | Pint |
 | `test_regex` | Does this regex match/reject the right cases? | `re` |
+| `verify_sql` | Is this SQL valid for my dialect? What does it return on sample data? Does it match the expected rows? | sqlglot + in-memory SQLite |
 
 Each tool body lives in [`src/verifier_mcp/tools/`](src/verifier_mcp/tools/) as a pure
 function, so it is unit-tested without the protocol and reused by the web playground.
@@ -83,6 +84,10 @@ Add to `claude_desktop_config.json`:
   }
 }
 ```
+
+Works on **Windows, macOS and Linux** (CI tests all three). On Windows, if `uvx` isn't installed,
+`pip install verifier-mcp` and use `"command": "python", "args": ["-m", "verifier_mcp.server"]`
+(with the full path to `python.exe` if needed).
 
 Restart Claude Desktop and ask it something like *"Is (x+1)² equal to x²+1? Use the verifier."*
 — it will call `verify_math` and come back with the checked answer.
@@ -130,6 +135,24 @@ docker run -p 8000:8000 verifier-mcp          # MCP over HTTP at http://localhos
 
 ---
 
+## SQL verification
+
+`verify_sql` checks syntax with [sqlglot](https://github.com/tobymao/sqlglot) for many dialects
+(`sqlite`, `postgres`, `mysql`, `bigquery`, `snowflake`, `tsql`, `duckdb`, ...). It then transpiles
+the query to SQLite and runs it, after your `setup_sql` (CREATE TABLE / INSERT), in a throwaway
+in-memory database. `ATTACH`, extension loading and file-touching PRAGMAs are blocked and
+execution is time-limited. Pass `expected_rows` to get `matches_expected` plus a diff of missing
+and unexpected rows (order-insensitive unless `ordered=true`).
+
+```json
+{"query": "SELECT name FROM users WHERE name ILIKE 'a%'", "dialect": "postgres",
+ "setup_sql": "CREATE TABLE users (id INT, name TEXT); INSERT INTO users VALUES (1,'Ana'),(2,'Bo');",
+ "expected_rows": [["Ana"]]}
+```
+
+Execution is SQLite, so dialect-specific features that can't be transpiled are reported as
+errors; syntax checking still covers the original dialect.
+
 ## The sandbox
 
 `run_code` executes snippets in a fresh `python -I -S` subprocess with **no inherited
@@ -157,7 +180,7 @@ pytest -q      # all pass — tool logic + MCP protocol registration/dispatch
 
 ## Tech stack
 
-**Model Context Protocol** (FastMCP) · **SymPy** · **jsonschema** · **Pint** · **FastAPI** ·
+**Model Context Protocol** (FastMCP) · **SymPy** · **sqlglot** · **SQLite** · **jsonschema** · **Pint** · **FastAPI** ·
 **Docker** · **GitHub Actions** · Amazon Bedrock AgentCore Gateway–ready
 
 ## License

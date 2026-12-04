@@ -60,6 +60,20 @@ class RegexReq(BaseModel):
     flags: str = ""
 
 
+class SqlReq(BaseModel):
+    query: str
+    setup_sql: str = ""
+    expected_rows: list[list[Any]] | None = None
+    dialect: str = "sqlite"
+    ordered: bool = False
+
+
+@app.post("/api/verify_sql")
+def api_sql(r: SqlReq) -> JSONResponse:
+    return JSONResponse(tools.verify_sql(r.query, setup_sql=r.setup_sql, expected_rows=r.expected_rows,
+                                         dialect=r.dialect, ordered=r.ordered))
+
+
 @app.post("/api/verify_math")
 def api_math(r: MathReq) -> JSONResponse:
     return JSONResponse(tools.verify_math(r.expression, r.claimed_result))

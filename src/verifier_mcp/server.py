@@ -1,6 +1,6 @@
 """VerifierMCP — an MCP server that lets any LLM check its own work.
 
-Exposes five verification tools over the Model Context Protocol, built with the official
+Exposes six verification tools over the Model Context Protocol, built with the official
 MCP Python SDK's FastMCP. Run it two ways:
 
     python -m verifier_mcp.server                 # stdio (Claude Desktop, MCP clients)
@@ -22,7 +22,7 @@ mcp = FastMCP(
     "verifier-mcp",
     instructions=(
         "Verification tools. Before stating a mathematical result, a regex, structured "
-        "JSON, a unit calculation, or what a code snippet outputs, call the matching tool "
+        "JSON, a SQL query, a unit calculation, or what a code snippet outputs, call the matching tool "
         "to CHECK it. Prefer verified facts over asserted ones."
     ),
 )
@@ -56,6 +56,15 @@ def check_units(expression: str, expected_unit: str | None = None) -> dict[str, 
           "[{text, should_match}]; returns per-case pass/fail and capture groups.")
 def test_regex(pattern: str, cases: list[dict[str, Any]], flags: str = "") -> dict[str, Any]:
     return tools.test_regex(pattern, cases, flags)
+
+
+@mcp.tool(description="Check a SQL query: syntax for a dialect (sqlite, postgres, mysql, bigquery, "
+          "snowflake, tsql, duckdb, ...), then run it against setup_sql (CREATE TABLE/INSERT) "
+          "in a throwaway in-memory SQLite DB and optionally compare to expected_rows.")
+def verify_sql(query: str, setup_sql: str = "", expected_rows: list[list[Any]] | None = None,
+               dialect: str = "sqlite", ordered: bool = False) -> dict[str, Any]:
+    return tools.verify_sql(query, setup_sql=setup_sql, expected_rows=expected_rows,
+                            dialect=dialect, ordered=ordered)
 
 
 def main() -> None:

@@ -59,7 +59,7 @@
 
   <div class="connect">
     <span style="color:var(--ink)"># Connect to Claude Desktop (claude_desktop_config.json)</span><br>
-    "mcpServers": { "<b>verifier</b>": { "command": "python", "args": ["-m", "verifier_mcp.server"] } }
+    "mcpServers": { "<b>verifier</b>": { "command": "uvx", "args": ["verifier-mcp"] } }
   </div>
 
   <div class="grid">
@@ -110,19 +110,35 @@
       <button>Test</button>
       <div class="result"></div>
     </div>
+
+    <div class="card" data-ep="verify_sql" style="grid-column:1/-1">
+      <h3>verify_sql <span class="tag">sqlglot + SQLite</span></h3>
+      <p>Checks SQL syntax for a dialect, runs it on sample data and compares to the expected rows.</p>
+      <div class="row">
+        <div><label>Setup SQL</label><textarea rows="2" data-f="setup_sql">CREATE TABLE users (id INT, name TEXT, country TEXT); INSERT INTO users VALUES (1,'Ana','ES'),(2,'Bo','FR'),(3,'Cy','ES');</textarea></div>
+        <div><label>Query</label><textarea rows="2" data-f="query">SELECT name FROM users WHERE country = 'ES'</textarea></div>
+      </div>
+      <div class="row">
+        <div><label>Expected rows (JSON)</label><textarea rows="1" data-f="expected_rows">[["Ana"]]</textarea></div>
+        <div><label>Dialect</label><textarea rows="1" data-f="dialect">postgres</textarea></div>
+      </div>
+      <button>Verify SQL</button>
+      <div class="result"></div>
+    </div>
   </div>
 
   <div class="foot">Model Context Protocol · stdio + streamable HTTP · deployable via Amazon Bedrock AgentCore Gateway</div>
 </div>
 
 <script>
-const JSON_FIELDS = {validate_schema:["instance","schema_json"], test_regex:["cases"]};
+const JSON_FIELDS = {validate_schema:["instance","schema_json"], test_regex:["cases"], verify_sql:["expected_rows"]};
 function verdict(ep, d){
   if(ep==="verify_math")  return d.verified===false ? ["bad","✗ claim is FALSE"] : d.verified===true ? ["ok","✓ verified"] : ["ok","simplified"];
   if(ep==="run_code")     return d.ok ? ["ok","✓ ran, exit 0"] : ["bad","✗ error / timeout"];
   if(ep==="validate_schema") return d.valid ? ["ok","✓ valid"] : ["bad","✗ invalid"];
   if(ep==="check_units")  return d.ok===false ? ["bad","✗ error"] : (d.matches_expected===false ? ["bad","✗ wrong unit"] : ["ok","✓ ok"]);
   if(ep==="test_regex")   return d.all_passed ? ["ok","✓ all cases pass"] : ["bad","✗ some cases fail"];
+  if(ep==="verify_sql")   return !d.valid ? ["bad","✗ syntax error"] : d.ok ? ["ok", d.matches_expected ? "✓ matches expected" : "✓ ran"] : ["bad", d.matches_expected===false ? "✗ wrong result" : "✗ error"];
   return ["ok","done"];
 }
 async function run(card){

@@ -15,7 +15,13 @@ async def main() -> None:
         res = await s.call_tool("verify_math", {"expression": "(x+1)**2 = x**2+2*x+1"})
         out = json.loads(res.content[0].text)
         assert out["verified"] is True, out
-        print("stdio smoke test OK:", out["detail"])
+        res = await s.call_tool("verify_sql", {
+            "setup_sql": "CREATE TABLE t (x INT); INSERT INTO t VALUES (1), (2);",
+            "query": "SELECT SUM(x) FROM t", "expected_rows": [[3]],
+        })
+        sql = json.loads(res.content[0].text)
+        assert sql["ok"] is True, sql
+        print("stdio smoke test OK:", out["detail"], "| sql:", sql["rows"])
 
 
 if __name__ == "__main__":
