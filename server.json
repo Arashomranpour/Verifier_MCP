@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.Arashomranpour/verifier-mcp",
+  "title": "VerifierMCP",
+  "description": "Lets LLMs check their own work: symbolic math, sandboxed code, JSON Schema, units and regex.",
+  "repository": {
+    "url": "https://github.com/Arashomranpour/Verifier_MCP",
+    "source": "github"
+  },
+  "version": "0.1.0",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "verifier-mcp",
+      "version": "0.1.0",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

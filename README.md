@@ -1,5 +1,7 @@
 # VerifierMCP
 
+<!-- mcp-name: io.github.Arashomranpour/verifier-mcp -->
+
 > An **MCP server** that gives any LLM the power to **check its own work**.
 > Instead of trusting a model's arithmetic, regex, JSON or "the code prints X", the model
 > can *call a tool and verify it*. Five verification tools over the
