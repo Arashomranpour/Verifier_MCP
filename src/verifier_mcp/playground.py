@@ -15,11 +15,11 @@ from typing import Any
 
 from fastapi import FastAPI
 from fastapi.responses import HTMLResponse, JSONResponse
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from verifier_mcp import tools
 
-WEB_DIR = Path(__file__).resolve().parents[2] / "web"
+WEB_DIR = Path(__file__).resolve().parent / "web"
 app = FastAPI(title="VerifierMCP Playground")
 
 
@@ -46,7 +46,7 @@ class CodeReq(BaseModel):
 
 class SchemaReq(BaseModel):
     instance: Any
-    schema_json: Any
+    json_schema: Any = Field(alias="schema_json")
 
 
 class UnitsReq(BaseModel):
@@ -72,7 +72,7 @@ def api_code(r: CodeReq) -> JSONResponse:
 
 @app.post("/api/validate_schema")
 def api_schema(r: SchemaReq) -> JSONResponse:
-    return JSONResponse(tools.validate_schema(r.instance, r.schema_json))
+    return JSONResponse(tools.validate_schema(r.instance, r.json_schema))
 
 
 @app.post("/api/check_units")

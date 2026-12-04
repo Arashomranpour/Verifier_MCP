@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling>=1.24"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -8,8 +8,21 @@ version = "0.1.0"
 description = "An MCP server that lets any LLM check its own work: symbolic math, sandboxed code, JSON-Schema, units and regex verification."
 readme = "README.md"
 requires-python = ">=3.10"
-license = { text = "MIT" }
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [{ name = "Arash Omranpour" }]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Topic :: Software Development :: Testing",
+]
 keywords = ["mcp", "model-context-protocol", "llm", "verification", "agents", "sympy", "jsonschema"]
 
 dependencies = [
@@ -18,6 +31,11 @@ dependencies = [
   "jsonschema>=4.20",
   "pint>=0.23",
 ]
+
+[project.urls]
+Homepage = "https://github.com/Arashomranpour/Verifier_MCP"
+Repository = "https://github.com/Arashomranpour/Verifier_MCP"
+Issues = "https://github.com/Arashomranpour/Verifier_MCP/issues"
 
 [project.optional-dependencies]
 web = ["fastapi>=0.110", "uvicorn>=0.29"]
@@ -33,6 +51,7 @@ packages = ["src/verifier_mcp"]
 [tool.pytest.ini_options]
 pythonpath = ["src"]
 asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
 
 [tool.ruff]
 line-length = 110
@@ -40,4 +59,4 @@ target-version = "py310"
 
 [tool.ruff.lint]
 # re.I/re.M aliases are intentional and readable here.
-ignore = ["FURB167"]
+ignore = ["FURB167", "TRY004"]

@@ -1,5 +1,7 @@
 """Unit tests for the verifier tools (no protocol, no network)."""
 
+import pytest
+
 from verifier_mcp import tools
 
 
@@ -82,3 +84,35 @@ def test_regex_detects_failure():
 
 def test_regex_invalid_pattern():
     assert "error" in tools.test_regex("(", [{"text": "x", "should_match": True}])
+
+
+@pytest.mark.parametrize("payload", [
+    "__import__('os').getcwd()",
+    "eval('1+1')",
+    "open('/etc/passwd')",
+    "x.__class__",
+    "(lambda: 1)()",
+    "Symbol('x').func",
+    "[1][0]",
+])
+def test_verify_math_rejects_code_injection(payload):
+    out = tools.verify_math(payload)
+    assert out["verified"] is False and "error" in out
+
+
+def test_verify_math_still_handles_normal_math():
+    assert tools.verify_math("sin(x)**2 + cos(x)**2 = 1")["verified"] is True
+    assert tools.verify_math("5!", "120")["verified"] is True
+    assert tools.verify_math("integrate(x**2, x)", "x**3/3")["verified"] is True
+
+
+def test_verify_math_huge_exponent_is_rejected_fast():
+    out = tools.verify_math("9**9**9")
+    assert out["verified"] is False and "error" in out
+
+
+def test_verify_math_times_out_instead_of_hanging():
+    out = tools.verify_math("factorial(factorial(20))", timeout=1.0)
+    assert out["verified"] is False and "Timed out" in out["error"]
+    # the pool recovers after a timeout
+    assert tools.verify_math("2 + 2", "4")["verified"] is True

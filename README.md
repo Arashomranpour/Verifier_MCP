@@ -7,7 +7,7 @@
 > execution, JSON-Schema validation, dimensional analysis, and regex testing.
 
 <p align="center">
-  <img src="docs/images/playground.png" alt="VerifierMCP playground catching errors live" width="880">
+  <img src="https://raw.githubusercontent.com/Arashomranpour/Verifier_MCP/main/docs/images/playground.png" alt="VerifierMCP playground catching errors live" width="880">
 </p>
 
 Built with the official **MCP Python SDK** (FastMCP). Works in **Claude Desktop** and any
@@ -41,16 +41,16 @@ function, so it is unit-tested without the protocol and reused by the web playgr
 ## Quickstart
 
 ```bash
-pip install -r requirements.txt
+pip install verifier-mcp            # or: pip install "verifier-mcp[web]" for the playground
 
 # Run the MCP server over stdio (what Claude Desktop launches)
-PYTHONPATH=src python -m verifier_mcp.server
+verifier-mcp
 
 # Or serve it over HTTP (MCP streamable transport on :8000/mcp)
-PYTHONPATH=src python -m verifier_mcp.server --http
+verifier-mcp --http
 
-# See it in action — the visual playground
-PYTHONPATH=src uvicorn verifier_mcp.playground:app --port 8080   # http://localhost:8080
+# See it in action — the visual playground (needs the [web] extra)
+uvicorn verifier_mcp.playground:app --port 8080   # http://localhost:8080
 ```
 
 ### Connect to Claude Desktop
@@ -61,9 +61,8 @@ Add to `claude_desktop_config.json`:
 {
   "mcpServers": {
     "verifier": {
-      "command": "python",
-      "args": ["-m", "verifier_mcp.server"],
-      "env": { "PYTHONPATH": "/absolute/path/to/verifier-mcp/src" }
+      "command": "uvx",
+      "args": ["verifier-mcp"]
     }
   }
 }
@@ -121,14 +120,16 @@ docker run -p 8000:8000 verifier-mcp          # MCP over HTTP at http://localhos
 environment**, a **temp working dir**, and POSIX **resource limits** (CPU, memory, no forking,
 no file writes) plus a wall-clock timeout. That is appropriate for a local dev tool. For
 untrusted, multi-tenant use, run the whole server inside a container / gVisor / Firecracker —
-the subprocess limits are defense-in-depth, not a complete jail.
+the subprocess limits are defense-in-depth, not a complete jail. On **Windows** the
+CPU/memory/fork limits are not applied (only the timeout), so prefer running it in a container there.
 
 ---
 
 ## Tests
 
 ```bash
-PYTHONPATH=src pytest -q      # 18 passed — tool logic + MCP protocol registration/dispatch
+pip install -e ".[dev]"
+pytest -q      # all pass — tool logic + MCP protocol registration/dispatch
 ```
 
 ## Tech stack
