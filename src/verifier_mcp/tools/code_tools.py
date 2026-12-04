@@ -10,6 +10,7 @@ use, run it inside a container / gVisor / Firecracker — documented in the READ
 
 from __future__ import annotations
 
+import os
 import subprocess
 import sys
 import tempfile
@@ -23,13 +24,31 @@ def _limits(cpu_seconds: int, mem_mb: int):
     def _apply():
         import resource
 
-        resource.setrlimit(resource.RLIMIT_CPU, (cpu_seconds, cpu_seconds))
         mem = mem_mb * 1024 * 1024
-        resource.setrlimit(resource.RLIMIT_AS, (mem, mem))
-        resource.setrlimit(resource.RLIMIT_NPROC, (0, 0))  # no forking
-        resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0))  # no file writes
+        limits = [
+            (resource.RLIMIT_CPU, cpu_seconds),
+            (resource.RLIMIT_AS, mem),  # not enforceable on macOS; skipped there
+            (resource.RLIMIT_NPROC, 0),  # no forking
+            (resource.RLIMIT_FSIZE, 0),  # no file writes
+        ]
+        for res, value in limits:
+            try:
+                resource.setrlimit(res, (value, value))
+            except (OSError, ValueError):
+                pass  # best effort: some platforms (macOS) reject certain limits
 
     return _apply
+
+
+def _child_env() -> dict[str, str]:
+    env = {"PYTHONHASHSEED": "0"}
+    if sys.platform == "win32":
+        # Python cannot start on Windows without SYSTEMROOT.
+        for key in ("SYSTEMROOT", "SystemRoot"):
+            if key in os.environ:
+                env["SYSTEMROOT"] = os.environ[key]
+                break
+    return env
 
 
 def run_code(code: str, stdin: str = "", timeout: float = 5.0) -> dict[str, Any]:
@@ -48,7 +67,7 @@ def run_code(code: str, stdin: str = "", timeout: float = 5.0) -> dict[str, Any]
                 text=True,
                 timeout=timeout,
                 cwd=cwd,
-                env={"PYTHONHASHSEED": "0"},
+                env=_child_env(),
                 preexec_fn=preexec,
                 check=False,
             )
