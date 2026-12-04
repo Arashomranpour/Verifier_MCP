@@ -10,9 +10,11 @@ from __future__ import annotations
 import ast
 import atexit
 import builtins
-import concurrent.futures as cf
-import multiprocessing as mp
+import json
+import queue
 import re
+import subprocess
+import sys
 import threading
 from typing import Any
 
@@ -92,38 +94,83 @@ def _parse(expr: str):
 
 _TIMEOUT = 10.0
 _MAX_EXPONENT = 10_000
-_pool: cf.ProcessPoolExecutor | None = None
-_pool_lock = threading.Lock()
 
 
-def _get_pool() -> cf.ProcessPoolExecutor:
-    global _pool
-    with _pool_lock:
-        if _pool is None:
-            _pool = cf.ProcessPoolExecutor(max_workers=1, mp_context=mp.get_context("spawn"))
-        return _pool
+class _Worker:
+    """A persistent child process that runs SymPy, so a runaway computation can be killed.
+
+    Talks JSON lines over its own stdin/stdout pipes (never the MCP server's stdio), which
+    works the same on Windows, macOS and Linux.
+    """
+
+    def __init__(self) -> None:
+        self._lock = threading.Lock()
+        self._proc: subprocess.Popen[str] | None = None
+        self._lines: queue.Queue[str | None] = queue.Queue()
+
+    def _start(self) -> subprocess.Popen[str]:
+        if self._proc is None or self._proc.poll() is not None:
+            self._lines = queue.Queue()
+            self._proc = subprocess.Popen(
+                [sys.executable, "-m", "verifier_mcp.tools._math_worker"],
+                stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                text=True, encoding="utf-8", bufsize=1,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+            lines, out = self._lines, self._proc.stdout
+
+            def _pump() -> None:
+                for line in out:
+                    lines.put(line)
+                lines.put(None)
+
+            threading.Thread(target=_pump, daemon=True).start()
+        return self._proc
+
+    def warm_up(self) -> None:
+        with self._lock:
+            self._start()
+
+    def kill(self) -> None:
+        if self._proc is not None and self._proc.poll() is None:
+            self._proc.kill()
+        self._proc = None
+
+    def call(self, expression: str, claimed_result: str | None, timeout: float) -> dict[str, Any]:
+        with self._lock:
+            proc = self._start()
+            try:
+                proc.stdin.write(json.dumps([expression, claimed_result]) + "\n")
+                proc.stdin.flush()
+                line = self._lines.get(timeout=timeout)
+            except queue.Empty:
+                self.kill()
+                return {"verified": False, "error": f"Timed out after {timeout}s"}
+            except OSError:
+                self.kill()
+                return {"verified": False, "error": "math worker crashed"}
+            if line is None:
+                self.kill()
+                return {"verified": False, "error": "math worker crashed (expression too large?)"}
+            return json.loads(line)
 
 
-def _reset_pool() -> None:
-    global _pool
-    with _pool_lock:
-        if _pool is not None:
-            for proc in list(getattr(_pool, "_processes", {}).values()):
-                proc.kill()
-            _pool.shutdown(wait=False, cancel_futures=True)
-            _pool = None
+_worker = _Worker()
+atexit.register(_worker.kill)
 
 
-atexit.register(_reset_pool)
+def warm_up() -> None:
+    """Start the SymPy worker ahead of the first call (SymPy import takes a few seconds)."""
+    _worker.warm_up()
 
 
 def verify_math(expression: str, claimed_result: str | None = None,
                 timeout: float = _TIMEOUT) -> dict[str, Any]:
     """Verify a mathematical statement symbolically, with a hard time limit.
 
-    SymPy runs in a separate worker process so a pathological input (e.g. ``9**9**9``)
-    cannot hang the server: after `timeout` seconds the worker is killed and an error
-    is returned. See `_verify_math` for the semantics.
+    SymPy runs in a separate worker process so a pathological input cannot hang the
+    server: after `timeout` seconds the worker is killed and an error is returned.
+    See `_verify_math` for the semantics.
     """
     try:
         parts = [expression] if claimed_result is not None else expression.split("=", 1)
@@ -131,14 +178,7 @@ def verify_math(expression: str, claimed_result: str | None = None,
             _check_safe(part)
     except ValueError as exc:
         return {"verified": False, "error": f"ValueError: {exc}"}
-    try:
-        return _get_pool().submit(_verify_math, expression, claimed_result).result(timeout=timeout)
-    except cf.TimeoutError:
-        _reset_pool()
-        return {"verified": False, "error": f"Timed out after {timeout}s"}
-    except cf.process.BrokenProcessPool:
-        _reset_pool()
-        return {"verified": False, "error": "worker crashed (expression too large?)"}
+    return _worker.call(expression, claimed_result, timeout)
 
 
 def _verify_math(expression: str, claimed_result: str | None = None) -> dict[str, Any]:
