@@ -2,6 +2,12 @@
 
 <!-- mcp-name: io.github.Arashomranpour/verifier-mcp -->
 
+[![PyPI](https://img.shields.io/pypi/v/verifier-mcp)](https://pypi.org/project/verifier-mcp/)
+[![Python](https://img.shields.io/pypi/pyversions/verifier-mcp)](https://pypi.org/project/verifier-mcp/)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.Arashomranpour%2Fverifier--mcp-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Arashomranpour/verifier-mcp)
+[![CI](https://github.com/Arashomranpour/Verifier_MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/Arashomranpour/Verifier_MCP/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+
 > An **MCP server** that gives any LLM the power to **check its own work**.
 > Instead of trusting a model's arithmetic, regex, JSON or "the code prints X", the model
 > can *call a tool and verify it*. Five verification tools over the
@@ -15,6 +21,14 @@
 Built with the official **MCP Python SDK** (FastMCP). Works in **Claude Desktop** and any
 MCP client over **stdio**, or remotely over **streamable HTTP** (e.g. behind **Amazon Bedrock
 AgentCore Gateway**).
+
+## Install
+
+| Where | How |
+|-------|-----|
+| **PyPI** | `pip install verifier-mcp` → run `verifier-mcp` ([pypi.org/project/verifier-mcp](https://pypi.org/project/verifier-mcp/)) |
+| **uv (no install)** | `uvx verifier-mcp` |
+| **Official MCP Registry** | listed as [`io.github.Arashomranpour/verifier-mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Arashomranpour/verifier-mcp), so registry-aware MCP clients can discover it |
 
 ---
 
@@ -126,6 +140,13 @@ the subprocess limits are defense-in-depth, not a complete jail. On **Windows** 
 CPU/memory/fork limits are not applied (only the timeout), so prefer running it in a container there.
 
 ---
+
+## Releasing
+
+Bump the version in `pyproject.toml`, `src/verifier_mcp/__init__.py` and `server.json`, then
+publish a GitHub release. [`publish.yml`](.github/workflows/publish.yml) builds the package,
+publishes it to PyPI with Trusted Publishing (no tokens) and then to the Official MCP Registry
+via GitHub OIDC.
 
 ## Tests
 
