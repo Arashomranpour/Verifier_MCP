@@ -185,4 +185,4 @@ pytest -q      # all pass — tool logic + MCP protocol registration/dispatch
 
 ## License
 
-MIT © Arash Omranpour
+MIT © Alex Omra

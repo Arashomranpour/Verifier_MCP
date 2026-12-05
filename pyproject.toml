@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "verifier-mcp"
-version = "0.2.0"
+version = "0.2.1"
 description = "An MCP server that lets any LLM check its own work: symbolic math, sandboxed code, SQL, JSON-Schema, units and regex verification."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
-authors = [{ name = "Arash Omranpour" }]
+authors = [{ name = "Alex Omra" }]
 classifiers = [
   "Development Status :: 4 - Beta",
   "Intended Audience :: Developers",
