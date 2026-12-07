@@ -8,6 +8,8 @@
 [![CI](https://github.com/Arashomranpour/Verifier_MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/Arashomranpour/Verifier_MCP/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
+<a href="https://mcprush.com/to/verifiermcp"><img width="380" height="200" src="https://mcprush.com/badge/verifiermcp/card.svg" alt="VerifierMCP MCP server" loading="lazy" /></a>
+
 > An **MCP server** that gives any LLM the power to **check its own work**.
 > Instead of trusting a model's arithmetic, regex, JSON or "the code prints X", the model
 > can *call a tool and verify it*. Six verification tools over the
