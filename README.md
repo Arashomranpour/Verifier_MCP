@@ -4,7 +4,7 @@
 
 [![PyPI](https://img.shields.io/pypi/v/verifier-mcp)](https://pypi.org/project/verifier-mcp/)
 [![Python](https://img.shields.io/pypi/pyversions/verifier-mcp)](https://pypi.org/project/verifier-mcp/)
-[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.Arashomranpour%2Fverifier--mcp-blue)](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Arashomranpour/verifier-mcp)
+[![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.Arashomranpour%2Fverifier--mcp-blue)](https://registry.modelcontextprotocol.io/?q=io.github.Arashomranpour/verifier-mcp)
 [![CI](https://github.com/Arashomranpour/Verifier_MCP/actions/workflows/ci.yml/badge.svg)](https://github.com/Arashomranpour/Verifier_MCP/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
@@ -30,7 +30,7 @@ AgentCore Gateway**).
 |-------|-----|
 | **PyPI** | `pip install verifier-mcp` → run `verifier-mcp` ([pypi.org/project/verifier-mcp](https://pypi.org/project/verifier-mcp/)) |
 | **uv (no install)** | `uvx verifier-mcp` |
-| **Official MCP Registry** | listed as [`io.github.Arashomranpour/verifier-mcp`](https://registry.modelcontextprotocol.io/v0/servers?search=io.github.Arashomranpour/verifier-mcp), so registry-aware MCP clients can discover it |
+| **Official MCP Registry** | listed as [`io.github.Arashomranpour/verifier-mcp`](https://registry.modelcontextprotocol.io/?q=io.github.Arashomranpour/verifier-mcp), so registry-aware MCP clients can discover it |
 
 ---
 
@@ -184,6 +184,15 @@ pytest -q      # all pass — tool logic + MCP protocol registration/dispatch
 
 **Model Context Protocol** (FastMCP) · **SymPy** · **sqlglot** · **SQLite** · **jsonschema** · **Pint** · **FastAPI** ·
 **Docker** · **GitHub Actions** · Amazon Bedrock AgentCore Gateway–ready
+
+## Related tools
+
+More open-source MCP servers for reliable AI agents:
+
+- [AgentTrace](https://github.com/Arashomranpour/AgentTrace) records what an agent did: LLM calls, tools, errors, latency and tokens.
+- [agentshrink](https://github.com/Arashomranpour/agentshrink) reduces a failing run to the few steps that cause the failure.
+- [selfharden](https://github.com/Arashomranpour/selfharden) repairs an AgentGuard policy after a failure and proves the fix.
+- [AgentGuard](https://github.com/Arashomranpour/AgentGuard) allows, denies or asks a human for every tool call.
 
 ## License
 
